@@ -541,7 +541,6 @@ export function inicializarModalPlanta(contexto) {
   cientificoInput.maxLength = 150;
   cientificoInput.readOnly = false;
   inputFoto.accept = 'image/*';
-  inputFoto.setAttribute('capture', 'environment');
   const listaEspecies = document.createElement('datalist');
   listaEspecies.id = 'catalogo-especies';
   listaEspecies.innerHTML = catalogoEspecies.map((especie) => `<option value="${especie.name}">${especie.scientificName} · ${especie.wateringDays} días</option>`).join('');

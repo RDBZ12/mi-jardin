@@ -2,7 +2,7 @@ export const vistaIdentificar = `<section class="app-page oculto" id="pagina-ide
   <button class="text-action back-action menu-back-arrow" type="button" data-volver-menu data-i18n-aria-label="volver" aria-label="Volver al menú" title="Volver al menú"><span aria-hidden="true">←</span></button>
   <div class="plants-heading"><div><p class="section-eyebrow">IDENTIFICACIÓN</p><h1>Identificar planta</h1></div></div>
   <p class="page-intro">Identifica sin internet: toma una foto y confirma la especie en el catálogo local.</p>
-  <label class="form-field" for="identify-photo"><span>Foto de la planta</span><input id="identify-photo" type="file" accept="image/*" capture="environment" /></label>
+  <label class="form-field" for="identify-photo"><span>Foto de la planta</span><input id="identify-photo" type="file" accept="image/*" /></label>
   <img class="identify-preview oculto" id="identify-preview" alt="Vista previa de la planta" />
   <button class="button-primary" id="identify-analyze" type="button" disabled>Analizar foto</button>
   <p class="dashboard-message" id="identify-offline-status" role="status" aria-live="polite"></p>
