@@ -65,7 +65,6 @@ html[data-theme='dark'] .nav-item:focus-visible,
 html[data-theme='dark'] .nav-item.activo { background: #18261e; color: #f0f4f1; }
 .app-main { grid-column: 2; grid-row: 1; width: min(100% - 56px, 1120px); margin: 0 auto; padding: 38px 0 calc(72px + env(safe-area-inset-bottom)); }
 .app-page { min-width: 0; overflow-wrap: anywhere; }
-.modal-planta-activa .fab-add-plant { display: none !important; }
 .teclado-abierto .app-nav { visibility: hidden; pointer-events: none; }
 @media (max-width: 768px) {
 .app-view { display: block; min-height: 100vh; min-height: 100svh; min-height: 100dvh; }
@@ -102,4 +101,19 @@ html[data-theme='dark'] .nav-item.activo { background: #18261e; color: #f0f4f1; 
 .app-main .section-heading h2 { font-size: 16px; }
 .app-nav { padding-right: calc(8px + env(safe-area-inset-right)); padding-left: calc(8px + env(safe-area-inset-left)); }
 
+}
+
+/* ===== Barra inferior flotante (móvil) con botón central de cámara ===== */
+@media (max-width: 768px) {
+  .app-nav { inset: auto auto calc(10px + env(safe-area-inset-bottom)) 50%; width: min(calc(100% - 24px), 440px); align-items: center; padding: 8px 8px; border: 1px solid var(--line); border-radius: 30px; background: var(--surface); box-shadow: 0 12px 32px rgba(20, 35, 25, .22); }
+  .nav-secundario { display: none; }
+  .nav-item { border-radius: 22px; }
+  .nav-scan, .nav-scan:hover, .nav-scan.activo { position: relative; width: 60px; height: 60px; min-height: 0; margin-top: -34px; justify-self: center; padding: 0; border: 4px solid var(--page); border-radius: 50%; background: var(--accent); color: var(--accent-text); box-shadow: 0 8px 20px rgba(20, 50, 35, .35); }
+  .nav-scan .nav-icon { width: 27px; height: 27px; flex-basis: 27px; }
+  .nav-scan span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+  html[data-theme='dark'] .nav-scan, html[data-theme='dark'] .nav-scan:hover, html[data-theme='dark'] .nav-scan:focus-visible, html[data-theme='dark'] .nav-scan.activo,
+  body[data-theme='dark'] .nav-scan, body[data-theme='dark'] .nav-scan:hover, body[data-theme='dark'] .nav-scan.activo { background: var(--accent); color: var(--accent-text); }
+  .connection-status { bottom: calc(86px + env(safe-area-inset-bottom)); }
+  .connection-status:not([data-offline='true']):not([data-pending='true']) { display: none; }
+  .app-main { padding-bottom: calc(130px + env(safe-area-inset-bottom)); }
 }
