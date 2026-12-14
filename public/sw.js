@@ -1,5 +1,3 @@
-importScripts("https://progressier.app/WznGzDvhK5atv9Ma91Ov/sw.js");
-
 const CACHE_NAME = 'mi-jardin-shell-v10';
 const APP_ROOT = new URL('./', self.registration.scope);
 const SHELL_FILES = ['manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'models/plantas/labels.json']
