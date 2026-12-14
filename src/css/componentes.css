@@ -82,7 +82,7 @@ html[data-theme='dark'] .theme-option.seleccionado { border-color: #a9d8a8; back
 .watering-option { display: flex; min-height: 54px; align-items: center; gap: 11px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--text); font-size: 13px; }
 .watering-option input { width: 17px; height: 17px; margin: 0; accent-color: #397a57; }
 .watering-option small { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; }
-.species-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 8px; margin-top: 12px; }
+.species-list, .species-suggestions { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 8px; margin-top: 12px; }
 .species-option { display: grid; gap: 4px; padding: 13px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--text); text-align: left; }
 .species-option:hover, .species-option.activo { border-color: #79a27c; background: #edf4eb; }
 .species-option strong { font-size: 13px; }
@@ -94,6 +94,7 @@ html[data-theme='dark'] .theme-option.seleccionado { border-color: #a9d8a8; back
 .species-detail dl { display: grid; grid-template-columns: max-content 1fr; gap: 7px 14px; margin: 14px 0; font-size: 12px; }
 .species-detail dt { color: var(--muted); }
 .species-detail dd { margin: 0; color: var(--text); }
+.care-summary { margin: 10px 0 14px; color: var(--muted); font-size: 13px; line-height: 1.5; }
 .timeline { display: grid; gap: 8px; margin-top: 10px; }
 .timeline-item { display: grid; grid-template-columns: minmax(110px, .7fr) 1.3fr auto; align-items: center; gap: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
 .timeline-item strong { color: var(--text); font-size: 13px; }
@@ -168,6 +169,16 @@ body.modal-planta-abierto::before { position: fixed; z-index: 9998; inset: 0; di
 .form-field input[type='file'] { padding: 8px; }
 .photo-preview { display: block; margin-top: 10px; }
 .photo-preview img { display: block; width: min(100%, 220px); height: 150px; max-height: 150px; object-fit: cover; border-radius: 6px; }
+.plant-photo-block { margin-bottom: 16px; }
+.plant-photo-block .form-field { margin-bottom: 0; }
+.plant-species-card { margin-top: 14px; padding: 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-raised); }
+.plant-species-card h3 { margin: 0 0 10px; color: var(--text); font-family: var(--fuente-titulo); font-size: 17px; }
+.plant-species-card dl { display: grid; grid-template-columns: minmax(88px, .35fr) 1fr; gap: 7px 12px; margin: 0; font-size: 12px; line-height: 1.45; }
+.plant-species-card dt { color: var(--muted); font-weight: 600; }
+.plant-species-card dd { min-width: 0; margin: 0; color: var(--text); overflow-wrap: anywhere; }
+.plant-watering-summary { margin: 10px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.plant-care-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
+.plant-care-fields .form-field { min-width: 0; }
 .optional { color: var(--muted); font-weight: 400; }
 .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .form-error { min-height: 0; margin: 0 0 10px; font-size: 12px; }
@@ -188,6 +199,7 @@ body.modal-planta-abierto::before { position: fixed; z-index: 9998; inset: 0; di
 .modal-planta-fullscreen .modal-contenido { height: 100%; min-height: 100vh; min-height: 100lvh; max-height: none; background: var(--page); padding: calc(20px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) calc(90px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left)); }
 .teclado-abierto .modal-planta-fullscreen .photo-preview { display: none; }
 .form-row { grid-template-columns: 1fr; gap: 0; }
+.plant-care-fields { grid-template-columns: 1fr; gap: 0; }
 .form-field input, .form-field select, .form-field textarea, .profile-import-label input { font-size: 16px; }
 .timeline-item { grid-template-columns: 1fr auto; gap: 6px 10px; }
 .timeline-item span { grid-column: 1; }

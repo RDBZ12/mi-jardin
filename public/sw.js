@@ -1,6 +1,6 @@
-const CACHE_NAME = 'mi-jardin-shell-v8';
+const CACHE_NAME = 'mi-jardin-shell-v9';
 const APP_ROOT = new URL('./', self.registration.scope);
-const SHELL_FILES = ['manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png']
+const SHELL_FILES = ['manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'models/plantas/labels.json']
   .map((ruta) => new URL(ruta, APP_ROOT).href);
 
 self.addEventListener('install', (event) => {
@@ -72,7 +72,7 @@ self.addEventListener('fetch', (event) => {
   // Cache First para bundles, imágenes, fuentes y manifest dentro del scope actual.
   const esEstatico = url.origin === self.location.origin
     && url.pathname.startsWith(appPath)
-    && (/\/assets\//.test(url.pathname) || /\/icons\//.test(url.pathname) || url.pathname.endsWith('/manifest.webmanifest'));
+    && (/\/assets\//.test(url.pathname) || /\/icons\//.test(url.pathname) || /\/models\/plantas\//.test(url.pathname) || url.pathname.endsWith('/manifest.webmanifest'));
   if (!esEstatico) return;
 
   event.respondWith((async () => {
