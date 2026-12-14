@@ -15,7 +15,15 @@ function errorDeRed(error) {
 export async function obtenerPlantas() {
   const usuario = await obtenerUsuarioDeSesion();
   if (!usuario) return [];
-  const cacheLocal = await leerCacheLocal(usuario.id, 'plantas');
+  let cacheLocal = [];
+  let errorCacheLocal = null;
+  try {
+    cacheLocal = await leerCacheLocal(usuario.id, 'plantas');
+  } catch (error) {
+    if (!navigator.onLine || !supabase) throw error;
+    errorCacheLocal = error;
+    console.warn('No se pudo leer la caché offline; se intentará cargar desde Supabase:', error);
+  }
 
   if (navigator.onLine && supabase) {
     try {
@@ -49,13 +57,19 @@ export async function obtenerPlantas() {
 
       const resultado = [...plantasRemotas.values()]
         .sort((a, b) => new Date(b.creado_en || 0) - new Date(a.creado_en || 0));
-      await guardarCacheLocal(usuario.id, 'plantas', resultado);
+      try {
+        await guardarCacheLocal(usuario.id, 'plantas', resultado);
+      } catch (error) {
+        console.warn('Se cargaron las plantas, pero no se pudo actualizar la caché offline:', error);
+      }
       return resultado;
     } catch (error) {
       if (!errorDeRed(error)) throw error;
+      if (errorCacheLocal) throw errorCacheLocal;
     }
   }
 
+  if (errorCacheLocal) throw errorCacheLocal;
   return cacheLocal;
 }
 
@@ -121,6 +135,19 @@ async function recuperarFotoLocal(planta) {
   if (cacheada?.foto_ruta === planta.foto_ruta && cacheada.foto_local_blob instanceof Blob) {
     planta.foto_local_blob = cacheada.foto_local_blob;
     return cacheada.foto_local_blob;
+  }
+
+  const pendientes = await obtenerColaPendiente(planta.usuario_id);
+  const operacion = pendientes.filter((item) => (
+    item.tabla === 'plantas'
+    && item.accion === 'upsert'
+    && item.payload?.id === planta.id
+    && item.payload?.foto_ruta === planta.foto_ruta
+  )).pop();
+  const archivoPendiente = operacion?.archivoFoto || operacion?.payload?.foto_local_blob;
+  if (archivoPendiente instanceof Blob && archivoPendiente.size > 0) {
+    planta.foto_local_blob = archivoPendiente;
+    return archivoPendiente;
   }
   return null;
 }

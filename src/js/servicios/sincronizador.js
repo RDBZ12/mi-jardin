@@ -105,8 +105,11 @@ async function sincronizarOperacion(usuarioId, operacion) {
     if (error) throw error;
 
     const cache = await leerCacheLocal(usuarioId, 'plantas');
+    const plantaLocal = cache.find((planta) => planta.id === data.id);
+    const fotoLocal = plantaLocal?.foto_local_blob
+      || (operacion.archivoFoto instanceof Blob ? operacion.archivoFoto : null);
     await guardarCacheLocal(usuarioId, 'plantas', cache.map((planta) => (
-      planta.id === data.id ? { ...data, foto_local_blob: planta.foto_local_blob } : planta
+      planta.id === data.id ? { ...data, foto_local_blob: fotoLocal } : planta
     )));
     return;
   }
