@@ -1,5 +1,5 @@
 export const vistaRecordatorios = "<section class=\"app-page oculto\" id=\"pagina-recordatorios\" data-pagina=\"recordatorios\">\n          <div class=\"plants-heading\"><div><p class=\"section-eyebrow\">PLANIFICACIÓN</p><h1>Recordatorios</h1></div><button class=\"button-primary\" id=\"reminder-create-toggle\" type=\"button\">Nuevo recordatorio</button></div>\n          <form id=\"form-recordatorio\" class=\"workflow-form reminder-form oculto\">\n            <label class=\"form-field\" for=\"recordatorio-planta\"><span>Planta</span><select id=\"recordatorio-planta\" required></select></label>\n            <div class=\"form-row\"><label class=\"form-field\" for=\"recordatorio-tipo\"><span>Cuidado</span><select id=\"recordatorio-tipo\"><option value=\"riego\">Riego</option><option value=\"fertilizacion\">Fertilización</option><option value=\"poda\">Poda</option><option value=\"trasplante\">Trasplante</option><option value=\"otro\">Otro</option></select></label><label class=\"form-field\" for=\"recordatorio-fecha\"><span>Fecha y hora</span><input id=\"recordatorio-fecha\" type=\"datetime-local\" required /></label></div>\n            <label class=\"form-field\" for=\"recordatorio-repeticion\"><span>Repetición</span><select id=\"recordatorio-repeticion\"><option value=\"ninguna\">No repetir</option><option value=\"diaria\">Diaria</option><option value=\"semanal\">Semanal</option><option value=\"quincenal\">Cada dos semanas</option><option value=\"mensual\">Mensual</option></select></label>\n            <p class=\"form-error\" id=\"reminder-error\" role=\"alert\"></p>\n            <button class=\"button-primary\" type=\"submit\">Guardar recordatorio</button>\n          </form>\n          <p class=\"dashboard-message\" id=\"reminders-message\" role=\"status\" aria-live=\"polite\"></p>\n          <div class=\"timeline\" id=\"recordatorios-lista\"></div>\n        </section>";
-import { completarRecordatorio, guardarRecordatorio, obtenerRecordatoriosPendientes } from '../servicios/recordatorios.js';
+import { completarRecordatorio, eliminarRecordatorio, guardarRecordatorio, obtenerRecordatoriosPendientes } from '../servicios/recordatorios.js';
 import { crearElemento } from '../utils/dom.js';
 
 function actualizarOpciones(contexto) {
@@ -37,20 +37,40 @@ export async function renderizarRecordatorios(contexto) {
           repeat: contexto.traduccionRepeticion(recordatorio.repeticion),
         })),
       );
+      const acciones = crearElemento('div', 'reminder-actions');
       const completar = crearElemento('button', 'plant-action', contexto.tApp('complete'));
       completar.type = 'button';
       completar.addEventListener('click', async () => {
         completar.disabled = true;
+        eliminar.disabled = true;
         try {
           await completarRecordatorio(recordatorio.id);
           await renderizarRecordatorios(contexto);
         } catch (error) {
           completar.disabled = false;
+          eliminar.disabled = false;
           mensaje.textContent = contexto.tApp('completeReminderError', { error: error.message });
           mensaje.dataset.error = 'true';
         }
       });
-      fila.append(completar);
+      const eliminar = crearElemento('button', 'plant-action', contexto.tApp('deleteReminder'));
+      eliminar.type = 'button';
+      eliminar.addEventListener('click', async () => {
+        if (!window.confirm(contexto.tApp('deleteReminderConfirm'))) return;
+        completar.disabled = true;
+        eliminar.disabled = true;
+        try {
+          await eliminarRecordatorio(recordatorio.id);
+          await renderizarRecordatorios(contexto);
+        } catch (error) {
+          completar.disabled = false;
+          eliminar.disabled = false;
+          mensaje.textContent = contexto.tApp('deleteReminderError', { error: error.message });
+          mensaje.dataset.error = 'true';
+        }
+      });
+      acciones.append(completar, eliminar);
+      fila.append(acciones);
       const fecha = document.createElement('time');
       fecha.dateTime = recordatorio.fecha_hora;
       fecha.textContent = contexto.formatoFecha(recordatorio.fecha_hora, true);

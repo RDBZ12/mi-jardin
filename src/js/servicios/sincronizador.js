@@ -144,6 +144,16 @@ async function sincronizarOperacion(usuarioId, operacion) {
     return;
   }
 
+  if (operacion.tabla === 'recordatorios' && operacion.accion === 'delete') {
+    const { error } = await supabase
+      .from('recordatorios')
+      .delete()
+      .eq('id', payload.id)
+      .eq('usuario_id', usuarioId);
+    if (error) throw error;
+    return;
+  }
+
   if (operacion.accion === 'rpc_completar_recordatorio') {
     const { data: actual, error: errorLectura } = await supabase
       .from('recordatorios')

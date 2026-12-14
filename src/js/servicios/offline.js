@@ -128,6 +128,41 @@ export async function guardarCacheLocal(usuarioId, coleccion, datos) {
   });
 }
 
+export async function actualizarCacheLocal(usuarioId, coleccion, actualizar) {
+  if (!usuarioId) throw new Error('Se necesita un usuario para actualizar la caché.');
+  if (typeof actualizar !== 'function') throw new TypeError('La actualización de caché debe ser una función.');
+  const db = await abrirDB();
+
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('cache', 'readwrite');
+    const store = tx.objectStore('cache');
+    const clave = claveCache(usuarioId, coleccion);
+    const request = store.get(clave);
+    let datosActualizados;
+
+    request.onsuccess = () => {
+      try {
+        const entrada = request.result;
+        datosActualizados = actualizar(normalizarDatosOffline(coleccion, entrada?.datos ?? []));
+        store.put({
+          clave,
+          usuarioId,
+          coleccion,
+          datos: normalizarDatosOffline(coleccion, datosActualizados),
+          actualizado: Date.now(),
+        });
+      } catch (error) {
+        reject(error);
+        tx.abort();
+      }
+    };
+    request.onerror = () => reject(request.error || new Error('No se pudo leer la caché offline.'));
+    tx.oncomplete = () => resolve(datosActualizados);
+    tx.onerror = () => reject(tx.error || new Error('No se pudo actualizar la caché offline.'));
+    tx.onabort = () => reject(tx.error || new Error('Se canceló la actualización de la caché offline.'));
+  });
+}
+
 export async function leerCacheLocal(usuarioId, coleccion) {
   if (!usuarioId) return [];
   const db = await abrirDB();

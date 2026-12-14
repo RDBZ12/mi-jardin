@@ -1,5 +1,6 @@
 import { supabase } from '../supabase.js';
 import { encolarOperacion, guardarCacheLocal, leerCacheLocal, obtenerColaPendiente } from './offline.js';
+import { combinarRecordatoriosPendientes } from './coleccionesOffline.js';
 import { obtenerUsuarioDeSesion, sincronizarPendientes } from './sincronizador.js';
 
 function obtenerCliente() {
@@ -36,22 +37,8 @@ export async function obtenerRecordatoriosPendientes() {
         .order('fecha_hora', { ascending: true });
       if (error) throw error;
 
-      const pendientes = (await obtenerColaPendiente(usuario.id))
-        .filter((operacion) => operacion.tabla === 'recordatorios');
-      const recordatorios = new Map(data.map((item) => [item.id, item]));
-      for (const operacion of pendientes) {
-        if (operacion.accion === 'upsert') {
-          recordatorios.set(operacion.payload.id, operacion.payload);
-        } else if (operacion.accion === 'rpc_completar_recordatorio') {
-          const local = operacion.payload.actualizacion_local;
-          if (local?.estado === 'completado') recordatorios.delete(local.id);
-          else if (local) recordatorios.set(local.id, local);
-        }
-      }
-
-      const ordenados = [...recordatorios.values()]
-        .filter((item) => item.estado === 'pendiente')
-        .sort((a, b) => new Date(a.fecha_hora) - new Date(b.fecha_hora));
+      const pendientes = await obtenerColaPendiente(usuario.id);
+      const ordenados = combinarRecordatoriosPendientes(data, pendientes);
       await guardarCacheLocal(usuario.id, 'recordatorios', ordenados);
       const plantas = await leerCacheLocal(usuario.id, 'plantas');
       return asociarPlanta(ordenados, plantas);
@@ -86,6 +73,40 @@ export async function guardarRecordatorio(recordatorio) {
   });
   if (navigator.onLine) void sincronizarPendientes(usuario.id);
   return nuevo;
+}
+
+export async function eliminarRecordatorio(recordatorioId) {
+  const usuario = await obtenerUsuarioDeSesion();
+  if (!usuario) throw new Error('Inicia sesión con internet antes de eliminar recordatorios offline.');
+
+  const cache = await leerCacheLocal(usuario.id, 'recordatorios');
+  let recordatorio = cache.find((item) => item.id === recordatorioId);
+  if (!recordatorio && navigator.onLine && supabase) {
+    const { data, error } = await supabase
+      .from('recordatorios')
+      .select('id, usuario_id')
+      .eq('id', recordatorioId)
+      .eq('usuario_id', usuario.id)
+      .maybeSingle();
+    if (error) throw error;
+    recordatorio = data;
+  }
+  if (!recordatorio) throw new Error('Recordatorio no encontrado en este dispositivo.');
+
+  await guardarCacheLocal(
+    usuario.id,
+    'recordatorios',
+    cache.filter((item) => item.id !== recordatorioId),
+  );
+  await encolarOperacion(usuario.id, {
+    tabla: 'recordatorios',
+    accion: 'delete',
+    payload: { id: recordatorioId },
+  });
+  if (navigator.onLine) {
+    const resultado = await sincronizarPendientes(usuario.id);
+    if (resultado.error && !errorDeRed(resultado.error)) throw resultado.error;
+  }
 }
 
 export async function importarRecordatorio(recordatorio) {

@@ -54,7 +54,7 @@ async function abrirDetalle(contexto, plantaId, plantaActualizada = null) {
     height: 960,
     resize: 'contain',
     quality: 80,
-  });
+  }, { guardarEnCache: true });
   const hero = crearElemento('div', 'detail-hero');
   if (urlFoto) {
     const image = document.createElement('img');

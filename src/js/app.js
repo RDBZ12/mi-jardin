@@ -233,7 +233,7 @@ function formatoFecha(valor, incluirHora = false) {
 async function tarjetasPara(plantas) {
   return Promise.all(plantas.map(async (planta) => ({
     planta,
-    urlFoto: await obtenerUrlFoto(planta),
+    urlFoto: await obtenerUrlFoto(planta, null, { guardarEnCache: true }),
   })));
 }
 

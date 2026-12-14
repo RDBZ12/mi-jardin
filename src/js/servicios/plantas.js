@@ -1,10 +1,12 @@
 import { supabase } from '../supabase.js';
-import { encolarOperacion, guardarCacheLocal, leerCacheLocal, obtenerColaPendiente } from './offline.js';
+import { actualizarCacheLocal, encolarOperacion, guardarCacheLocal, leerCacheLocal, obtenerColaPendiente } from './offline.js';
 import { esErrorDeRed, obtenerUsuarioDeSesion, sincronizarPendientes } from './sincronizador.js';
 import { comprimirFoto } from '../utils/imagenes.js';
+import { conservarFotosLocales } from './coleccionesOffline.js';
 
 const BUCKET_FOTOS = 'fotos-plantas';
 const urlsFotoLocal = new Map();
+const descargasFotoLocal = new Map();
 
 function errorDeRed(error) {
   return !navigator.onLine || error instanceof TypeError || /fetch|network|timeout/i.test(`${error?.name || ''} ${error?.message || ''}`);
@@ -25,16 +27,22 @@ export async function obtenerPlantas() {
 
       const pendientes = (await obtenerColaPendiente(usuario.id))
         .filter((operacion) => operacion.tabla === 'plantas');
-      const plantasRemotas = new Map(data.map((planta) => [planta.id, planta]));
+      const plantasRemotas = new Map(
+        conservarFotosLocales(data, cacheLocal).map((planta) => [planta.id, planta]),
+      );
       for (const operacion of pendientes) {
         if (operacion.accion === 'delete') {
           plantasRemotas.delete(operacion.payload.id);
         } else if (operacion.accion === 'upsert') {
           const local = operacion.payload;
+          const fotoLocal = operacion.archivoFoto
+            || local.foto_local_blob
+            || plantasRemotas.get(local.id)?.foto_local_blob
+            || null;
           plantasRemotas.set(local.id, {
             ...plantasRemotas.get(local.id),
             ...local,
-            foto_local_blob: operacion.archivoFoto || local.foto_local_blob,
+            foto_local_blob: fotoLocal,
           });
         }
       }
@@ -94,16 +102,75 @@ export async function guardarPlanta(planta, archivoFoto = null) {
   return registroLocal;
 }
 
-export async function obtenerUrlFoto(plantaORuta, transform = null) {
+function crearUrlBlobLocal(plantaORuta, blob) {
+  const id = plantaORuta.id || plantaORuta.foto_ruta;
+  const anterior = urlsFotoLocal.get(id);
+  if (anterior?.blob === blob) return anterior.url;
+  if (anterior) URL.revokeObjectURL(anterior.url);
+  const url = URL.createObjectURL(blob);
+  urlsFotoLocal.set(id, { blob, url });
+  return url;
+}
+
+async function recuperarFotoLocal(planta) {
+  if (planta.foto_local_blob instanceof Blob) return planta.foto_local_blob;
+  if (!planta.id || !planta.usuario_id || !planta.foto_ruta) return null;
+
+  const plantas = await leerCacheLocal(planta.usuario_id, 'plantas');
+  const cacheada = plantas.find((item) => item.id === planta.id);
+  if (cacheada?.foto_ruta === planta.foto_ruta && cacheada.foto_local_blob instanceof Blob) {
+    planta.foto_local_blob = cacheada.foto_local_blob;
+    return cacheada.foto_local_blob;
+  }
+  return null;
+}
+
+async function descargarFotoParaCache(planta, url) {
+  const clave = `${planta.usuario_id}:${planta.id}:${planta.foto_ruta}`;
+  let descarga = descargasFotoLocal.get(clave);
+  if (!descarga) {
+    descarga = (async () => {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error(`No se pudo descargar la foto (${response.status}).`);
+      const original = await response.blob();
+      if (!original.type.startsWith('image/')) throw new Error('El archivo remoto no es una imagen.');
+      const comprimida = await comprimirFoto(original);
+      const cache = await actualizarCacheLocal(planta.usuario_id, 'plantas', (plantas) => {
+        let encontrada = false;
+        const actualizadas = plantas.map((item) => {
+          if (item.id !== planta.id || item.foto_ruta !== planta.foto_ruta) return item;
+          encontrada = true;
+          return { ...item, foto_local_blob: comprimida };
+        });
+        if (!encontrada) throw new Error('La planta ya no está en la caché local.');
+        return actualizadas;
+      });
+      return cache.find((item) => item.id === planta.id)?.foto_local_blob || comprimida;
+    })();
+    descargasFotoLocal.set(clave, descarga);
+  }
+
+  try {
+    const blob = await descarga;
+    planta.foto_local_blob = blob;
+    return blob;
+  } finally {
+    if (descargasFotoLocal.get(clave) === descarga) descargasFotoLocal.delete(clave);
+  }
+}
+
+export async function obtenerUrlFoto(plantaORuta, transform = null, { guardarEnCache = false } = {}) {
   if (!plantaORuta) return null;
-  if (typeof plantaORuta === 'object' && plantaORuta.foto_local_blob instanceof Blob) {
-    const id = plantaORuta.id || plantaORuta.foto_ruta;
-    const anterior = urlsFotoLocal.get(id);
-    if (anterior?.blob === plantaORuta.foto_local_blob) return anterior.url;
-    if (anterior) URL.revokeObjectURL(anterior.url);
-    const url = URL.createObjectURL(plantaORuta.foto_local_blob);
-    urlsFotoLocal.set(id, { blob: plantaORuta.foto_local_blob, url });
-    return url;
+  if (
+    typeof plantaORuta === 'object'
+    && (plantaORuta.foto_local_blob instanceof Blob || guardarEnCache)
+  ) {
+    try {
+      const blob = await recuperarFotoLocal(plantaORuta);
+      if (blob) return crearUrlBlobLocal(plantaORuta, blob);
+    } catch (error) {
+      console.warn('No se pudo leer la foto local de la planta:', error);
+    }
   }
 
   const rutaStorage = typeof plantaORuta === 'string' ? plantaORuta : plantaORuta.foto_ruta;
@@ -115,7 +182,22 @@ export async function obtenerUrlFoto(plantaORuta, transform = null) {
   const { data, error } = await supabase.storage
     .from(BUCKET_FOTOS)
     .createSignedUrl(rutaStorage, 3600, opciones);
-  return error ? null : data?.signedUrl || null;
+  if (error || !data?.signedUrl) return null;
+
+  if (
+    guardarEnCache
+    && typeof plantaORuta === 'object'
+    && plantaORuta.id
+    && plantaORuta.usuario_id
+  ) {
+    try {
+      const blob = await descargarFotoParaCache(plantaORuta, data.signedUrl);
+      return crearUrlBlobLocal(plantaORuta, blob);
+    } catch (errorCache) {
+      console.warn('No se pudo guardar una copia offline de la foto:', errorCache);
+    }
+  }
+  return data.signedUrl;
 }
 
 export function liberarUrlsFotoLocal() {
