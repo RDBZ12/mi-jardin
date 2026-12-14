@@ -1,39 +1,42 @@
+import { registrarCuidado, obtenerHistorialCuidados } from '../servicios/cuidados.js';
+import { fechaProximoRiego } from '../utils/fechas.js';
+import { plantasConAtencion, metricasJardin, actividadSemanal } from '../utils/salud.js';
+
+const ICONO_BUSCAR = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
+const ICONO_CAMPANA = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 1 1 12 0c0 6 2 7.5 2 7.5H4S6 15 6 9Z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>';
+const ICONO_MAS = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+const ICONO_CHECK = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+
 export const vistaInicio = `<section class="app-page" id="pagina-inicio" data-pagina="inicio">
-          <div class="plants-heading">
-            <div><p class="section-eyebrow" id="inicio-fecha"></p><h1 id="inicio-saludo">Resumen</h1></div>
-          </div>
+          <header class="home-top">
+            <button class="avatar-usuario" id="inicio-avatar-usuario" type="button" aria-label="Abrir mi perfil">MJ</button>
+            <div class="home-hello"><p class="section-eyebrow" id="inicio-fecha"></p><h1 id="inicio-saludo">Resumen</h1></div>
+            <button class="home-bell" id="inicio-campana" type="button" aria-label="Recordatorios">${ICONO_CAMPANA}<span class="home-bell-dot oculto" id="inicio-campana-punto" aria-hidden="true"></span></button>
+          </header>
           <p class="dashboard-message" id="dashboard-message" role="status" aria-live="polite"></p>
 
-          <section class="kpis" aria-label="Resumen del jardín">
-            <article class="kpi"><span class="kpi-etiqueta" data-t="plants">Plantas</span><strong class="kpi-valor" id="kpi-plantas">0</strong><span class="kpi-nota" id="kpi-plantas-nota" data-t="kpiPlantsNote">en tu jardín</span></article>
-            <article class="kpi" id="kpi-riego-tarjeta"><span class="kpi-etiqueta" data-t="kpiWater">Por regar</span><strong class="kpi-valor" id="kpi-riego">0</strong><span class="kpi-nota" id="kpi-riego-nota"></span></article>
-            <article class="kpi" id="kpi-atencion-tarjeta"><span class="kpi-etiqueta" data-t="kpiAttention">Atención</span><strong class="kpi-valor" id="kpi-atencion">0</strong><span class="kpi-nota" id="kpi-atencion-nota"></span></article>
-            <article class="kpi"><span class="kpi-etiqueta" data-t="kpiHealth">Salud</span><strong class="kpi-valor" id="kpi-salud">—</strong><span class="kpi-nota" id="kpi-salud-nota"></span></article>
+          <div class="home-search-row">
+            <label class="home-search">${ICONO_BUSCAR}<span class="sr-only" data-t="homeSearch">Buscar en tus plantas</span><input id="inicio-busqueda" type="search" maxlength="60" autocomplete="off" placeholder="Buscar en tus plantas" /></label>
+            <button class="home-add" id="inicio-accion-nueva" type="button" aria-label="Agregar planta" title="Agregar planta">${ICONO_MAS}</button>
+          </div>
+
+          <section class="home-card" aria-labelledby="tareas-titulo">
+            <div class="home-card-head"><h2 id="tareas-titulo" data-t="careTasks">Tareas de cuidado</h2><button class="home-link" type="button" data-ir-a="recordatorios"><span data-t="seeAll">Ver todas</span><span aria-hidden="true"> →</span></button></div>
+            <div id="tareas-lista"></div>
           </section>
 
-          <section class="quick" aria-labelledby="quick-titulo">
-            <h2 class="quick-titulo" id="quick-titulo" data-t="quickTitle">¿Qué necesitas hoy?</h2>
-            <div class="quick-grid">
-              <button class="quick-item" type="button" data-ir-a="riego"><span class="quick-texto" data-t="quickWater">Regar</span><span class="quick-cuenta" id="quick-riego"></span></button>
-              <button class="quick-item" type="button" data-ir-a="plantas"><span class="quick-texto" data-t="quickCheck">Revisar salud</span><span class="quick-cuenta" id="quick-revisar"></span></button>
-              <button class="quick-item" type="button" data-ir-a="recordatorios"><span class="quick-texto" data-t="reminders">Recordatorios</span></button>
-              <button class="quick-item" type="button" id="inicio-accion-nueva"><span class="quick-texto" data-t="newPlant">Nueva planta</span></button>
+          <section class="home-section" aria-labelledby="mis-plantas-titulo">
+            <div class="home-card-head"><h2 id="mis-plantas-titulo" data-t="myPlants">Mis plantas</h2><button class="home-link" type="button" data-ir-a="plantas"><span data-t="seeAll">Ver todas</span><span aria-hidden="true"> →</span></button></div>
+            <div class="home-chips" id="inicio-filtros" role="group" aria-label="Filtrar plantas">
+              <button class="home-chip activo" type="button" data-filtro="todas" aria-pressed="true"></button>
+              <button class="home-chip" type="button" data-filtro="cuidado" aria-pressed="false"></button>
             </div>
+            <div class="home-carousel" id="inicio-plantas"></div>
           </section>
 
-          <div class="dash-grid">
-            <div class="dash-col">
-              <section class="dash-panel attention-block" aria-labelledby="attention-title">
-                <div class="panel-cabecera"><h2 id="attention-title">Necesitan atención</h2><span id="attention-count"></span></div>
-                <div class="attention-list" id="attention-list"></div>
-              </section>
-              <section class="dash-panel" aria-labelledby="proximos-titulo">
-                <div class="panel-cabecera"><h2 id="proximos-titulo" data-t="upcomingWaterings">Próximos riegos</h2><button class="text-action" type="button" data-ir-a="riego" data-t="registerWater">Registrar riego</button></div>
-                <div class="upcoming-list" id="upcoming-list"></div>
-                <p class="health-summary" id="dashboard-health-summary"></p>
-              </section>
-            </div>
-            <div class="dash-col">
+          <section class="home-section" aria-labelledby="resumen-titulo">
+            <div class="home-card-head"><h2 id="resumen-titulo" data-t="gardenSummary">Resumen del jardín</h2></div>
+            <div class="dash-grid">
               <section class="dash-panel" aria-labelledby="salud-titulo">
                 <div class="panel-cabecera"><h2 id="salud-titulo" data-t="healthPanel">Salud del jardín</h2></div>
                 <div class="salud-barra" id="salud-barra" role="img"></div>
@@ -46,98 +49,184 @@ export const vistaInicio = `<section class="app-page" id="pagina-inicio" data-pa
                 <p class="week-summary" id="week-summary"></p>
               </section>
             </div>
-          </div>
-
-          <button class="fab-add-plant" id="inicio-nueva-planta" type="button" aria-label="Agregar planta" title="Agregar planta" data-tooltip="Agregar planta">
-            <span aria-hidden="true">+</span>
-          </button>
-          <div class="section-heading home-plants-heading"><div><h2 data-t="collection">Tu colección</h2><span class="section-count" id="inicio-coleccion-count"></span></div><button class="text-action" type="button" data-ir-a="plantas" data-t="seeAll">Ver todas</button></div>
-          <div class="grid-plantas grid-inicio" id="inicio-plantas"></div>
+          </section>
         </section>`;
-
-import { registrarCuidado, obtenerHistorialCuidados } from '../servicios/cuidados.js';
-import { fechaProximoRiego } from '../utils/fechas.js';
-import { crearTarjetaPlanta } from '../componentes/tarjetaPlanta.js';
-import { crearInsigniaSalud } from '../componentes/seguimientoSalud.js';
-import { plantasConAtencion, metricasJardin, actividadSemanal } from '../utils/salud.js';
 
 function texto(id, valor) {
   const el = document.querySelector(id);
   if (el) el.textContent = valor;
 }
 
+// Estado de la pantalla: lo último pintado, para filtrar sin volver a pedir fotos.
+let ultimo = { plantas: [], fotos: new Map() };
+let filtro = 'todas';
+let busqueda = '';
+
+function diasParaRiego(planta, ahora) {
+  const hoy = new Date(ahora);
+  hoy.setHours(0, 0, 0, 0);
+  return Math.round((fechaProximoRiego(planta).getTime() - hoy.getTime()) / 86400000);
+}
+
+function normalizar(valor) {
+  return String(valor || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase();
+}
+
+function miniatura(planta, urlFoto, clase, tApp) {
+  if (urlFoto) {
+    const img = document.createElement('img');
+    img.className = clase;
+    img.src = urlFoto;
+    img.alt = '';
+    img.loading = 'lazy';
+    return img;
+  }
+  const vacio = document.createElement('span');
+  vacio.className = `${clase} ${clase}-vacia`;
+  vacio.setAttribute('role', 'img');
+  vacio.setAttribute('aria-label', tApp('noPhoto'));
+  vacio.textContent = (planta.nombre || '?').trim().charAt(0).toUpperCase();
+  return vacio;
+}
+
+// Tareas del día: riegos atrasados, riegos de hoy y plantas que piden una revisión de salud.
+export function tareasDeCuidado(plantas, ahora = new Date()) {
+  const conDias = plantas.map((planta) => ({ planta, dias: diasParaRiego(planta, ahora) }));
+  const atrasadas = conDias.filter((t) => t.dias < 0).sort((a, b) => a.dias - b.dias);
+  const hoy = conDias.filter((t) => t.dias === 0);
+  const revisar = plantasConAtencion(plantas, ahora)
+    .map((item) => ({ planta: item.planta, motivos: item.motivos.filter((m) => m.clave !== 'reasonOverdue') }))
+    .filter((item) => item.motivos.length);
+  return { atrasadas, hoy, revisar };
+}
+
+function filaTarea(contexto, { planta, tipo, nota, claseNota, atrasada = false }) {
+  const { tApp, crearElemento } = contexto;
+  const fila = crearElemento('article', `task-row task-${tipo}${atrasada ? ' task-late' : ''}`);
+  fila.dataset.plantaId = planta.id;
+  const abrir = crearElemento('button', 'task-open');
+  abrir.type = 'button';
+  abrir.dataset.action = 'detalle';
+  abrir.dataset.id = planta.id;
+  const textos = crearElemento('span', 'task-text');
+  textos.append(
+    crearElemento('strong', '', tApp(tipo === 'revisar' ? 'taskReview' : 'taskWater', { name: planta.nombre })),
+    crearElemento('small', claseNota || '', nota),
+  );
+  abrir.append(miniatura(planta, ultimo.fotos.get(planta.id), 'task-thumb', tApp), textos);
+  fila.append(abrir);
+  if (tipo === 'revisar') {
+    const flecha = crearElemento('span', 'task-chevron', '›');
+    flecha.setAttribute('aria-hidden', 'true');
+    fila.append(flecha);
+  } else {
+    const check = crearElemento('button', 'task-check');
+    check.type = 'button';
+    check.dataset.action = 'regar';
+    check.dataset.id = planta.id;
+    check.setAttribute('aria-label', tApp('markWatered', { name: planta.nombre }));
+    check.title = tApp('markWatered', { name: planta.nombre });
+    fila.append(check);
+  }
+  return fila;
+}
+
+function renderizarTareas(contexto, ahora) {
+  const { tApp, crearElemento } = contexto;
+  const lista = document.querySelector('#tareas-lista');
+  const { atrasadas, hoy, revisar } = tareasDeCuidado(ultimo.plantas, ahora);
+  lista.replaceChildren();
+  const total = atrasadas.length + hoy.length + revisar.length;
+  document.querySelector('#inicio-campana-punto')?.classList.toggle('oculto', total === 0);
+  if (!ultimo.plantas.length) { lista.append(crearElemento('p', 'task-vacio', tApp('emptyGarden'))); return; }
+  if (!total) { lista.append(crearElemento('p', 'task-vacio task-vacio-ok', tApp('tasksDone'))); return; }
+  const grupo = (clave, items, clase) => {
+    if (!items.length) return;
+    lista.append(crearElemento('h3', `task-grupo ${clase}`, tApp(clave, { count: items.length })));
+    lista.append(...items);
+  };
+  grupo('tasksOverdue', atrasadas.map(({ planta }) => filaTarea(contexto, { planta, tipo: 'riego', nota: contexto.calcularEstadoRiego(planta).texto, claseNota: 'nota-atrasada', atrasada: true })), 'grupo-atrasadas');
+  grupo('tasksToday', hoy.map(({ planta }) => filaTarea(contexto, { planta, tipo: 'riego', nota: tApp('waterToday') })), 'grupo-hoy');
+  grupo('tasksReview', revisar.map(({ planta, motivos }) => filaTarea(contexto, { planta, tipo: 'revisar', nota: motivos.map((m) => tApp(m.clave, m.valores)).join(' · ') })), 'grupo-revisar');
+}
+
+function renderizarPlantas(contexto, ahora) {
+  const { tApp, crearElemento } = contexto;
+  const idioma = contexto.obtenerIdioma();
+  const necesitan = new Set([
+    ...ultimo.plantas.filter((p) => diasParaRiego(p, ahora) <= 0).map((p) => p.id),
+    ...plantasConAtencion(ultimo.plantas, ahora).map((item) => item.planta.id),
+  ]);
+  const chips = document.querySelectorAll('#inicio-filtros .home-chip');
+  for (const chip of chips) {
+    const activo = chip.dataset.filtro === filtro;
+    chip.classList.toggle('activo', activo);
+    chip.setAttribute('aria-pressed', String(activo));
+    chip.textContent = chip.dataset.filtro === 'todas'
+      ? tApp('filterAll', { count: ultimo.plantas.length })
+      : tApp('filterNeed', { count: necesitan.size });
+  }
+  const termino = normalizar(busqueda.trim());
+  const visibles = ultimo.plantas.filter((p) => (filtro === 'todas' || necesitan.has(p.id))
+    && (!termino || normalizar(`${p.nombre} ${p.nombre_cientifico || ''}`).includes(termino)));
+  const carrusel = document.querySelector('#inicio-plantas');
+  carrusel.replaceChildren();
+  if (!visibles.length) {
+    carrusel.append(crearElemento('p', 'task-vacio', ultimo.plantas.length ? tApp(termino ? 'noMatches' : 'tasksDone') : tApp('emptyGarden')));
+    return;
+  }
+  for (const planta of visibles) {
+    const estado = contexto.calcularEstadoRiego(planta);
+    const tarjeta = crearElemento('button', 'plant-tile');
+    tarjeta.type = 'button';
+    tarjeta.dataset.action = 'detalle';
+    tarjeta.dataset.id = planta.id;
+    const foto = crearElemento('span', 'tile-photo');
+    foto.append(miniatura(planta, ultimo.fotos.get(planta.id), 'tile-img', tApp));
+    foto.append(crearElemento('span', 'tile-chip', contexto.traduccionCategoria(planta.categoria)));
+    const cuerpo = crearElemento('span', 'tile-body');
+    cuerpo.append(crearElemento('strong', '', planta.nombre), crearElemento('span', `plant-badge ${estado.clase}`, estado.texto));
+    tarjeta.append(foto, cuerpo);
+    carrusel.append(tarjeta);
+  }
+  void idioma;
+}
+
 export function renderizarInicio(contexto) {
   const { plantas } = contexto.obtenerEstado();
-  const { tApp, crearElemento, tarjetasPara } = contexto;
+  const { tApp } = contexto;
   const idioma = contexto.obtenerIdioma();
   const usuario = contexto.obtenerSesionOffline?.();
   const nombre = usuario?.user_metadata?.nombre_completo || usuario?.user_metadata?.full_name || usuario?.user_metadata?.username || usuario?.email?.split('@')[0] || '';
   const iniciales = (nombre || 'Mi Jardín').trim().split(/\s+/).slice(0, 2).map((parte) => parte[0]).join('').toUpperCase() || 'MJ';
   const avatar = document.querySelector('#inicio-avatar-usuario');
   if (avatar) { avatar.textContent = iniciales; avatar.setAttribute('aria-label', `Abrir perfil de ${nombre || 'Mi Jardín'}`); }
+  document.querySelector('#inicio-campana')?.setAttribute('aria-label', tApp('navReminders'));
+  const busquedaInput = document.querySelector('#inicio-busqueda');
+  if (busquedaInput) busquedaInput.placeholder = tApp('homeSearch');
+  const botonNueva = document.querySelector('#inicio-accion-nueva');
+  if (botonNueva) { botonNueva.setAttribute('aria-label', tApp('addPlant')); botonNueva.title = tApp('addPlant'); }
 
   const ahora = new Date();
   const primerNombre = nombre.trim().split(/\s+/)[0];
   texto('#inicio-saludo', primerNombre ? tApp('greeting', { name: primerNombre }) : tApp('homeTitle'));
   texto('#inicio-fecha', new Intl.DateTimeFormat(idioma, { weekday: 'long', day: 'numeric', month: 'long' }).format(ahora));
 
-  const m = metricasJardin(plantas, ahora);
-  const fechaCorta = (fecha) => fecha.toLocaleDateString(idioma, { day: 'numeric', month: 'short' });
-
-  // Tarjetas de cifras
-  texto('#kpi-plantas', String(m.total));
-  texto('#kpi-riego', String(m.porRegar));
-  texto('#kpi-riego-nota', m.proximoRiego ? tApp('kpiNextDate', { date: fechaCorta(m.proximoRiego) }) : '—');
-  texto('#kpi-atencion', String(m.atencion));
-  texto('#kpi-atencion-nota', m.urgentes ? (m.urgentes === 1 ? tApp('kpiUrgentOne') : tApp('kpiUrgent', { count: m.urgentes })) : tApp('kpiAllOk'));
-  texto('#kpi-salud', m.porcentajeSano === null ? '—' : `${m.porcentajeSano} %`);
-  texto('#kpi-salud-nota', m.revisadas ? tApp('kpiHealthNote', { good: m.distribucion.bien, reviewed: m.revisadas }) : tApp('kpiHealthNone'));
-  texto('#inicio-coleccion-count', `${m.total} ${tApp('plants').toLocaleLowerCase(idioma)}`);
-  document.querySelector('#kpi-riego-tarjeta')?.classList.toggle('kpi-alerta', m.porRegar > 0);
-  document.querySelector('#kpi-atencion-tarjeta')?.classList.toggle('kpi-alerta', m.urgentes > 0);
-
-  // Accesos rápidos con contador
-  texto('#quick-riego', m.porRegar ? String(m.porRegar) : '');
-  texto('#quick-revisar', m.sinRevisar ? String(m.sinRevisar) : '');
-
-  // Próximos riegos con estado
-  const listaProximos = document.querySelector('#upcoming-list');
-  listaProximos.replaceChildren();
-  const proximos = plantas
-    .map((planta) => ({ planta, fecha: fechaProximoRiego(planta) }))
-    .sort((a, b) => a.fecha - b.fecha);
-  for (const item of proximos.slice(0, 5)) {
-    const estado = contexto.calcularEstadoRiego(item.planta);
-    const fila = crearElemento('div', 'upcoming-row');
-    fila.append(
-      crearElemento('strong', '', item.planta.nombre),
-      crearElemento('span', 'upcoming-fecha', fechaCorta(item.fecha)),
-      crearElemento('span', `plant-badge ${estado.clase}`, estado.texto),
-    );
-    listaProximos.append(fila);
-  }
-  if (!proximos.length) listaProximos.append(crearElemento('p', 'page-intro', tApp('addPlantForWater')));
-  texto('#dashboard-health-summary', plantas.length
-    ? `${m.porRegar} ${tApp('dueToday')} · ${plantas.length - m.porRegar} ${tApp('upToDate')}.`
-    : '');
-
-  renderizarSalud(contexto, m);
-  renderizarAtencion(contexto, plantas);
+  renderizarSalud(contexto, metricasJardin(plantas, ahora));
   renderizarActividad(contexto, []);
   void obtenerHistorialCuidados().then((registros) => {
     if (contexto.obtenerEstado().vistaActual === 'inicio') renderizarActividad(contexto, registros);
   }).catch(() => {});
 
-  // Inicio debe reflejar toda la colección sincronizada. La vista "Plantas"
-  // sigue ofreciendo búsqueda, filtros y la gestión completa.
-  void tarjetasPara(plantas).then((tarjetas) => {
+  // Primero se pinta sin fotos (rápido y sin parpadeo de la lista), luego se completan.
+  ultimo = { plantas, fotos: ultimo.fotos };
+  renderizarTareas(contexto, ahora);
+  renderizarPlantas(contexto, ahora);
+  void contexto.tarjetasPara(plantas).then((tarjetas) => {
     if (contexto.obtenerEstado().vistaActual !== 'inicio') return;
-    document.querySelector('#inicio-plantas').replaceChildren(
-      ...tarjetas.map(({ planta, urlFoto }) => crearTarjetaPlanta(planta, urlFoto, false, {
-        tApp, traduccionCategoria: contexto.traduccionCategoria,
-        calcularEstadoRiego: contexto.calcularEstadoRiego,
-      })),
-    );
+    ultimo = { plantas, fotos: new Map(tarjetas.map(({ planta, urlFoto }) => [planta.id, urlFoto])) };
+    renderizarTareas(contexto, ahora);
+    renderizarPlantas(contexto, ahora);
   });
 }
 
@@ -201,72 +290,45 @@ function renderizarActividad(contexto, registros) {
 }
 
 export function inicializarInicio(contexto) {
-  const encabezado = document.querySelector('#pagina-inicio .plants-heading');
-  if (encabezado && !document.querySelector('#inicio-avatar-usuario')) {
-    const avatar = document.createElement('button');
-    avatar.id = 'inicio-avatar-usuario';
-    avatar.className = 'avatar-usuario';
-    avatar.type = 'button';
-    avatar.textContent = 'MJ';
-    avatar.setAttribute('aria-label', 'Abrir mi perfil');
-    encabezado.append(avatar);
-    avatar.addEventListener('click', () => {
-      localStorage.setItem('mi-jardin-perfil-atajo-origen', 'inicio');
-      contexto.navegarA('menu', 'menu');
-      document.querySelector('[data-subvista="sub-perfil"]')?.click();
-    });
-  }
-  for (const id of ['#inicio-nueva-planta', '#inicio-accion-nueva']) {
-    document.querySelector(id)?.addEventListener('click', () => contexto.abrirModalPlanta(null, { pantallaCompleta: true }));
-  }
-  const contenedor = document.querySelector('#inicio-plantas');
-  contenedor.addEventListener('click', async (evento) => {
-    const boton = evento.target.closest('button[data-action]');
-    if (!boton) return;
-    if (boton.dataset.action === 'detalle') {
-      await contexto.abrirDetalle(boton.dataset.id);
-      return;
-    }
-    if (boton.dataset.action !== 'regar') return;
-    boton.disabled = true;
-    try {
-      await registrarCuidado(boton.dataset.id, 'riego', contexto.tApp('waterHistoryNote'));
-      await contexto.cargarJardin();
-    } catch (error) {
-      contexto.mostrarMensaje(contexto.tApp('waterSaveError', { error: error.message }), true);
-      boton.disabled = false;
-    }
+  document.querySelector('#inicio-avatar-usuario')?.addEventListener('click', () => {
+    try { localStorage.setItem('mi-jardin-perfil-atajo-origen', 'inicio'); } catch { /* almacenamiento no disponible */ }
+    contexto.navegarA('menu', 'menu');
+    document.querySelector('[data-subvista="sub-perfil"]')?.click();
   });
-}
-
-function renderizarAtencion(contexto, plantas) {
-  const { tApp, crearElemento } = contexto;
-  const lista = document.querySelector('#attention-list');
-  const contador = document.querySelector('#attention-count');
-  if (!lista) return;
-  texto('#attention-title', tApp('needsAttention'));
-  lista.replaceChildren();
-
-  if (!plantas.length) {
-    contador.textContent = '';
-    lista.append(crearElemento('p', 'attention-ok', tApp('emptyGarden')));
-    return;
-  }
-
-  const pendientes = plantasConAtencion(plantas);
-  contador.textContent = pendientes.length === 1 ? tApp('attentionOne') : (pendientes.length ? tApp('attentionCount', { count: pendientes.length }) : '');
-  if (!pendientes.length) lista.append(crearElemento('p', 'attention-ok', tApp('allGood')));
-  for (const { planta, nivel, motivos } of pendientes.slice(0, 5)) {
-    const fila = crearElemento('article', `attention-row attention-${nivel}`);
-    const detalle = crearElemento('div', 'attention-text');
-    detalle.append(
-      crearElemento('strong', '', planta.nombre),
-      crearElemento('small', '', motivos.map((motivo) => tApp(motivo.clave, motivo.valores)).join(' · ')),
-    );
-    const accion = crearElemento('button', 'plant-action', tApp('reviewNow'));
-    accion.type = 'button';
-    accion.addEventListener('click', () => contexto.abrirDetalle(planta.id));
-    fila.append(planta.estado_salud ? crearInsigniaSalud(planta.estado_salud) : crearElemento('span', 'attention-dot'), detalle, accion);
-    lista.append(fila);
+  document.querySelector('#inicio-campana')?.addEventListener('click', () => contexto.navegarA('recordatorios'));
+  document.querySelector('#inicio-accion-nueva')?.addEventListener('click', () => contexto.abrirModalPlanta(null, { pantallaCompleta: true }));
+  document.querySelector('#inicio-busqueda')?.addEventListener('input', (evento) => {
+    busqueda = evento.target.value;
+    renderizarPlantas(contexto, new Date());
+  });
+  document.querySelector('#inicio-filtros')?.addEventListener('click', (evento) => {
+    const chip = evento.target.closest('.home-chip');
+    if (!chip) return;
+    filtro = chip.dataset.filtro;
+    renderizarPlantas(contexto, new Date());
+  });
+  // Un solo manejador para tareas y carrusel: abrir detalle o marcar riego.
+  for (const selector of ['#tareas-lista', '#inicio-plantas']) {
+    document.querySelector(selector)?.addEventListener('click', async (evento) => {
+      const boton = evento.target.closest('button[data-action]');
+      if (!boton) return;
+      if (boton.dataset.action === 'detalle') {
+        await contexto.abrirDetalle(boton.dataset.id);
+        return;
+      }
+      if (boton.dataset.action !== 'regar') return;
+      boton.disabled = true;
+      boton.classList.add('hecho');
+      boton.innerHTML = ICONO_CHECK;
+      try {
+        await registrarCuidado(boton.dataset.id, 'riego', contexto.tApp('waterHistoryNote'));
+        await contexto.cargarJardin();
+      } catch (error) {
+        contexto.mostrarMensaje(contexto.tApp('waterSaveError', { error: error.message }), true);
+        boton.disabled = false;
+        boton.classList.remove('hecho');
+        boton.textContent = '';
+      }
+    });
   }
 }

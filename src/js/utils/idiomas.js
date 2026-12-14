@@ -33,6 +33,7 @@ export const textoApp = {
     changePassword: 'Cambiar contraseña', newPassword: 'Contraseña nueva', confirmPassword: 'Confirmar contraseña', passwordHelp: 'Elige una contraseña segura de al menos 8 caracteres.', updatePassword: 'Actualizar contraseña', passwordMismatch: 'Las contraseñas no coinciden.', passwordUpdated: 'Contraseña actualizada.', passwordUpdateError: 'No se pudo actualizar la contraseña: {error}', passwordOffline: 'Conéctate a internet para cambiar la contraseña.',
     garden: 'TU JARDÍN', addPlantTitle: 'Agregar una planta', editPlant: 'Editar planta', closeForm: 'Cerrar formulario', scientificName: 'Nombre científico', category: 'Categoría',
     waterEvery: 'Riego cada (días)', notes: 'Notas de cuidado', notesPlaceholder: 'Luz, sustrato u otros detalles', cancel: 'Cancelar', savePlant: 'Guardar planta',
+    homeSearch: 'Buscar en tus plantas', careTasks: 'Tareas de cuidado', myPlants: 'Mis plantas', tasksOverdue: 'Atrasadas ({count})', tasksToday: 'Para hoy ({count})', tasksReview: 'Para revisar ({count})', taskWater: 'Regar {name}', taskReview: 'Revisar {name}', tasksDone: 'Todo al día. No tienes tareas pendientes.', filterAll: 'Todas ({count})', filterNeed: 'Necesitan cuidado ({count})', markWatered: 'Marcar como regada: {name}', gardenSummary: 'Resumen del jardín',
     greeting: 'Hola, {name}', kpiPlantsNote: 'en tu jardín', kpiWater: 'Por regar', kpiNextDate: 'Próximo: {date}', kpiAttention: 'Atención', kpiUrgent: '{count} urgentes', kpiUrgentOne: '1 urgente', kpiAllOk: 'Todo en orden',
     kpiHealth: 'Salud', kpiHealthNote: '{good} de {reviewed} en buen estado', kpiHealthNone: 'Aún sin revisiones', quickTitle: '¿Qué necesitas hoy?', quickWater: 'Regar', quickCheck: 'Revisar salud',
     healthPanel: 'Salud del jardín', activityPanel: 'Últimos 7 días', activityWater: 'Riegos', activityChecks: 'Revisiones', activityLabel: '{water} riegos y {reviews} revisiones', activityEmpty: 'Sin actividad en los últimos 7 días.',
@@ -131,6 +132,7 @@ export const textoApp = {
     changePassword: 'Change password', newPassword: 'New password', confirmPassword: 'Confirm password', passwordHelp: 'Choose a secure password with at least 8 characters.', updatePassword: 'Update password', passwordMismatch: 'The passwords do not match.', passwordUpdated: 'Password updated.', passwordUpdateError: 'Could not update the password: {error}', passwordOffline: 'Connect to the internet to change your password.',
     garden: 'YOUR GARDEN', addPlantTitle: 'Add a plant', editPlant: 'Edit plant', closeForm: 'Close form', scientificName: 'Scientific name', category: 'Category',
     waterEvery: 'Water every (days)', notes: 'Care notes', notesPlaceholder: 'Light, soil, or other details', cancel: 'Cancel', savePlant: 'Save plant',
+    homeSearch: 'Search your plants', careTasks: 'Care tasks', myPlants: 'My plants', tasksOverdue: 'Overdue ({count})', tasksToday: 'Today ({count})', tasksReview: 'To check ({count})', taskWater: 'Water {name}', taskReview: 'Check {name}', tasksDone: 'All caught up. No pending tasks.', filterAll: 'All ({count})', filterNeed: 'Need care ({count})', markWatered: 'Mark as watered: {name}', gardenSummary: 'Garden summary',
     greeting: 'Hi, {name}', kpiPlantsNote: 'in your garden', kpiWater: 'To water', kpiNextDate: 'Next: {date}', kpiAttention: 'Attention', kpiUrgent: '{count} urgent', kpiUrgentOne: '1 urgent', kpiAllOk: 'All good',
     kpiHealth: 'Health', kpiHealthNote: '{good} of {reviewed} in good shape', kpiHealthNone: 'No check-ups yet', quickTitle: 'What do you need today?', quickWater: 'Water', quickCheck: 'Check health',
     healthPanel: 'Garden health', activityPanel: 'Last 7 days', activityWater: 'Waterings', activityChecks: 'Check-ups', activityLabel: '{water} waterings and {reviews} check-ups', activityEmpty: 'No activity in the last 7 days.',
@@ -264,7 +266,6 @@ export function traducirDashboard() {
   }
 
   const textos = [
-    ['#attention-title', 'needsAttention'],
     ['#pagina-plantas .section-eyebrow', 'plantsEyebrow'],
     ['#pagina-plantas .plants-heading h1', 'plantsTitle'], ['#btn-abrir-modal', 'newPlant'],
     ['#pagina-riego .section-eyebrow', 'dailyCare'], ['#pagina-riego .plants-heading h1', 'registerWaterTitle'],
@@ -298,10 +299,8 @@ export function traducirDashboard() {
     ['#form-cambiar-contrasena label[for="perfil-contrasena-confirmar"] span', 'confirmPassword'],
   ];
   for (const [selector, clave] of camposContrasena) ponerTexto(selector, clave);
-  const botonAgregarFlotante = document.querySelector('#inicio-nueva-planta');
-  botonAgregarFlotante.setAttribute('aria-label', tApp('addPlant'));
-  botonAgregarFlotante.title = tApp('addPlant');
-  botonAgregarFlotante.dataset.tooltip = tApp('addPlant');
+  const botonAgregar = document.querySelector('#inicio-accion-nueva');
+  if (botonAgregar) { botonAgregar.setAttribute('aria-label', tApp('addPlant')); botonAgregar.title = tApp('addPlant'); }
 
   document.querySelectorAll('#pagina-inicio [data-t], #pagina-catalogo [data-t]').forEach((el) => { el.textContent = tApp(el.dataset.t); });
 
