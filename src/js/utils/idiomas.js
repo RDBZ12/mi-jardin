@@ -301,6 +301,14 @@ export function traducirDashboard() {
   for (const [selector, clave] of camposContrasena) ponerTexto(selector, clave);
   const botonAgregar = document.querySelector('#inicio-accion-nueva');
   if (botonAgregar) { botonAgregar.setAttribute('aria-label', tApp('addPlant')); botonAgregar.title = tApp('addPlant'); }
+  const botonAgregarNav = document.querySelector('#nav-agregar-planta');
+  if (botonAgregarNav) {
+    const etiqueta = tApp('addPlant');
+    botonAgregarNav.setAttribute('aria-label', etiqueta);
+    botonAgregarNav.title = etiqueta;
+    const texto = botonAgregarNav.querySelector('span:last-child');
+    if (texto) texto.textContent = etiqueta;
+  }
 
   document.querySelectorAll('#pagina-inicio [data-t], #pagina-catalogo [data-t]').forEach((el) => { el.textContent = tApp(el.dataset.t); });
 

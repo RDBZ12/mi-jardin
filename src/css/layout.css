@@ -105,7 +105,7 @@ html[data-theme='dark'] .nav-item.activo { background: #18261e; color: #f0f4f1; 
 
 /* ===== Barra inferior flotante (móvil) con botón central de cámara ===== */
 @media (max-width: 768px) {
-  .app-nav { inset: auto auto calc(10px + env(safe-area-inset-bottom)) 50%; width: min(calc(100% - 24px), 440px); align-items: center; padding: 8px 8px; border: 1px solid var(--line); border-radius: 30px; background: var(--surface); box-shadow: 0 12px 32px rgba(20, 35, 25, .22); }
+  .app-nav { inset: auto auto calc(2px + env(safe-area-inset-bottom)) 50%; width: min(calc(100% - 24px), 440px); align-items: center; padding: 8px 8px; border: 1px solid var(--line); border-radius: 30px; background: var(--surface); box-shadow: 0 12px 32px rgba(20, 35, 25, .22); }
   .nav-secundario { display: none; }
   .nav-item { border-radius: 22px; }
   .nav-scan, .nav-scan:hover, .nav-scan.activo { position: relative; width: 60px; height: 60px; min-height: 0; margin-top: -34px; justify-self: center; padding: 0; border: 4px solid var(--page); border-radius: 50%; background: var(--accent); color: var(--accent-text); box-shadow: 0 8px 20px rgba(20, 50, 35, .35); }
