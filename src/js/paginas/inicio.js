@@ -1,4 +1,5 @@
 import { registrarCuidado, obtenerHistorialCuidados } from '../servicios/cuidados.js';
+import { obtenerRecordatoriosPendientes } from '../servicios/recordatorios.js';
 import { fechaProximoRiego } from '../utils/fechas.js';
 import { plantasConAtencion, metricasJardin, actividadSemanal } from '../utils/salud.js';
 
@@ -61,6 +62,9 @@ function texto(id, valor) {
 let ultimo = { plantas: [], fotos: new Map() };
 let filtro = 'todas';
 let busqueda = '';
+let solicitudRecordatoriosInicio = 0;
+let recordatoriosInicio = [];
+let errorRecordatoriosInicio = '';
 
 function diasParaRiego(planta, ahora) {
   const hoy = new Date(ahora);
@@ -131,15 +135,46 @@ function filaTarea(contexto, { planta, tipo, nota, claseNota, atrasada = false }
   return fila;
 }
 
+function filaRecordatorio(contexto, recordatorio) {
+  const { tApp, crearElemento } = contexto;
+  const plantaRelacionada = Array.isArray(recordatorio.plantas) ? recordatorio.plantas[0] : recordatorio.plantas;
+  const planta = {
+    id: plantaRelacionada?.id || recordatorio.planta_id,
+    nombre: plantaRelacionada?.nombre || tApp('plantFallback'),
+  };
+  const fila = crearElemento('article', 'task-row task-reminder');
+  const abrir = crearElemento('button', 'task-open');
+  const textos = crearElemento('span', 'task-text');
+  abrir.type = 'button';
+  abrir.dataset.action = 'recordatorio';
+  abrir.append(
+    miniatura(planta, ultimo.fotos.get(planta.id), 'task-thumb', tApp),
+    textos,
+  );
+  textos.append(
+    crearElemento('strong', '', recordatorio.titulo),
+    crearElemento('small', '', contexto.formatoFecha(recordatorio.fecha_hora, true)),
+  );
+  fila.append(abrir);
+  return fila;
+}
+
 function renderizarTareas(contexto, ahora) {
   const { tApp, crearElemento } = contexto;
   const lista = document.querySelector('#tareas-lista');
   const { atrasadas, hoy, revisar } = tareasDeCuidado(ultimo.plantas, ahora);
   lista.replaceChildren();
-  const total = atrasadas.length + hoy.length + revisar.length;
+  const total = atrasadas.length + hoy.length + revisar.length + recordatoriosInicio.length;
   document.querySelector('#inicio-campana-punto')?.classList.toggle('oculto', total === 0);
-  if (!ultimo.plantas.length) { lista.append(crearElemento('p', 'task-vacio', tApp('emptyGarden'))); return; }
-  if (!total) { lista.append(crearElemento('p', 'task-vacio task-vacio-ok', tApp('tasksDone'))); return; }
+  if (!ultimo.plantas.length && !recordatoriosInicio.length) {
+    lista.append(crearElemento('p', 'task-vacio', tApp('emptyGarden')));
+    if (errorRecordatoriosInicio) lista.append(crearElemento('p', 'form-error', errorRecordatoriosInicio));
+    return;
+  }
+  if (!total) {
+    lista.append(crearElemento('p', errorRecordatoriosInicio ? 'form-error' : 'task-vacio task-vacio-ok', errorRecordatoriosInicio || tApp('tasksDone')));
+    return;
+  }
   const grupo = (clave, items, clase) => {
     if (!items.length) return;
     lista.append(crearElemento('h3', `task-grupo ${clase}`, tApp(clave, { count: items.length })));
@@ -148,6 +183,8 @@ function renderizarTareas(contexto, ahora) {
   grupo('tasksOverdue', atrasadas.map(({ planta }) => filaTarea(contexto, { planta, tipo: 'riego', nota: contexto.calcularEstadoRiego(planta).texto, claseNota: 'nota-atrasada', atrasada: true })), 'grupo-atrasadas');
   grupo('tasksToday', hoy.map(({ planta }) => filaTarea(contexto, { planta, tipo: 'riego', nota: tApp('waterToday') })), 'grupo-hoy');
   grupo('tasksReview', revisar.map(({ planta, motivos }) => filaTarea(contexto, { planta, tipo: 'revisar', nota: motivos.map((m) => tApp(m.clave, m.valores)).join(' · ') })), 'grupo-revisar');
+  grupo('tasksReminders', recordatoriosInicio.map((recordatorio) => filaRecordatorio(contexto, recordatorio)), 'grupo-recordatorios');
+  if (errorRecordatoriosInicio) lista.append(crearElemento('p', 'form-error', errorRecordatoriosInicio));
 }
 
 function renderizarPlantas(contexto, ahora) {
@@ -193,6 +230,9 @@ function renderizarPlantas(contexto, ahora) {
 }
 
 export function renderizarInicio(contexto) {
+  const solicitudRecordatorios = ++solicitudRecordatoriosInicio;
+  recordatoriosInicio = [];
+  errorRecordatoriosInicio = '';
   const { plantas } = contexto.obtenerEstado();
   const { tApp } = contexto;
   const idioma = contexto.obtenerIdioma();
@@ -222,8 +262,17 @@ export function renderizarInicio(contexto) {
   ultimo = { plantas, fotos: ultimo.fotos };
   renderizarTareas(contexto, ahora);
   renderizarPlantas(contexto, ahora);
+  void obtenerRecordatoriosPendientes().then((recordatorios) => {
+    if (solicitudRecordatorios !== solicitudRecordatoriosInicio || contexto.obtenerEstado().vistaActual !== 'inicio') return;
+    recordatoriosInicio = recordatorios;
+    renderizarTareas(contexto, new Date());
+  }).catch((error) => {
+    if (solicitudRecordatorios !== solicitudRecordatoriosInicio || contexto.obtenerEstado().vistaActual !== 'inicio') return;
+    errorRecordatoriosInicio = tApp('loadHomeRemindersError', { error: error.message });
+    renderizarTareas(contexto, new Date());
+  });
   void contexto.tarjetasPara(plantas).then((tarjetas) => {
-    if (contexto.obtenerEstado().vistaActual !== 'inicio') return;
+    if (solicitudRecordatorios !== solicitudRecordatoriosInicio || contexto.obtenerEstado().vistaActual !== 'inicio') return;
     ultimo = { plantas, fotos: new Map(tarjetas.map(({ planta, urlFoto }) => [planta.id, urlFoto])) };
     renderizarTareas(contexto, ahora);
     renderizarPlantas(contexto, ahora);
@@ -312,6 +361,10 @@ export function inicializarInicio(contexto) {
     document.querySelector(selector)?.addEventListener('click', async (evento) => {
       const boton = evento.target.closest('button[data-action]');
       if (!boton) return;
+      if (boton.dataset.action === 'recordatorio') {
+        contexto.navegarA('recordatorios');
+        return;
+      }
       if (boton.dataset.action === 'detalle') {
         await contexto.abrirDetalle(boton.dataset.id);
         return;
