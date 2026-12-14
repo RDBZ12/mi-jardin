@@ -126,6 +126,15 @@ function crearUrlBlobLocal(plantaORuta, blob) {
   return url;
 }
 
+function comprobarImagen(url) {
+  return new Promise((resolve) => {
+    const imagen = new Image();
+    imagen.onload = () => resolve(true);
+    imagen.onerror = () => resolve(false);
+    imagen.src = url;
+  });
+}
+
 async function recuperarFotoLocal(planta) {
   if (planta.foto_local_blob instanceof Blob) return planta.foto_local_blob;
   if (!planta.id || !planta.usuario_id || !planta.foto_ruta) return null;
@@ -194,7 +203,17 @@ export async function obtenerUrlFoto(plantaORuta, transform = null, { guardarEnC
   ) {
     try {
       const blob = await recuperarFotoLocal(plantaORuta);
-      if (blob) return crearUrlBlobLocal(plantaORuta, blob);
+      if (blob) {
+        const urlLocal = crearUrlBlobLocal(plantaORuta, blob);
+        if (await comprobarImagen(urlLocal)) return urlLocal;
+
+        const id = plantaORuta.id || plantaORuta.foto_ruta;
+        if (urlsFotoLocal.get(id)?.url === urlLocal) {
+          URL.revokeObjectURL(urlLocal);
+          urlsFotoLocal.delete(id);
+        }
+        console.warn('La copia local de la foto no se puede mostrar; se intentará recuperar desde Storage.');
+      }
     } catch (error) {
       console.warn('No se pudo leer la foto local de la planta:', error);
     }
