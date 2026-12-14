@@ -288,6 +288,10 @@ document.querySelector('#perfil-cerrar-sesion').addEventListener('click', () => 
 
 document.querySelectorAll('[data-ir-a]').forEach((boton) => boton.addEventListener('click', () => cambiarVista(boton.dataset.irA)));
 botonesNavegacion.forEach((boton) => boton.addEventListener('click', () => cambiarVista(boton.dataset.ruta)));
+document.querySelector('#nav-agregar-planta')?.addEventListener('click', () => {
+  contexto.abrirModalPlanta(null, { pantallaCompleta: true, ruta: 'plantas', pestana: 'plantas' });
+  document.querySelector('#planta-foto')?.click();
+});
 async function activarSesion(user, offline = false) {
   usuarioActualId = user.id;
   if (!offline) guardarSesionOffline(user);
