@@ -34,6 +34,7 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_API_PLANTAS_URL: https://mi-jardin-api-production.up.railway.app
         run: npm run build
 
       - name: Subir artefacto de GitHub Pages
