@@ -478,7 +478,6 @@ export function abrirModalPlanta(plantaEditar = null, opciones = {}) {
   modalPlanta.classList.remove('oculto');
   actualizarResumenRiego(especieInicial, plantaEditar);
   if (fotoSeleccionada) void detectarFoto(fotoSeleccionada);
-  inputFoto.focus();
 }
 
 export function cerrarModalPlanta() {
