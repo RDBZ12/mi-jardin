@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mi-jardin-shell-v9';
+const CACHE_NAME = 'mi-jardin-shell-v10';
 const APP_ROOT = new URL('./', self.registration.scope);
 const SHELL_FILES = ['manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'models/plantas/labels.json']
   .map((ruta) => new URL(ruta, APP_ROOT).href);
