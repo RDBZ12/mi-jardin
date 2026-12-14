@@ -1,7 +1,67 @@
 const DB_NAME = 'mi_jardin_offline_db';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 let databasePromise;
+
+function normalizarPlanta(planta) {
+  if (!planta || typeof planta !== 'object') return planta;
+  return {
+    ...planta,
+    ubicacion: planta.ubicacion ?? null,
+    estado_salud: planta.estado_salud ?? null,
+    ultima_revision: planta.ultima_revision ?? null,
+  };
+}
+
+function normalizarRegistroCuidado(registro) {
+  if (!registro || typeof registro !== 'object') return registro;
+  return {
+    ...registro,
+    estado_salud: registro.estado_salud ?? null,
+  };
+}
+
+export function normalizarDatosOffline(coleccion, datos) {
+  if (!Array.isArray(datos)) return datos;
+  if (coleccion === 'plantas') return datos.map(normalizarPlanta);
+  if (coleccion === 'registros_cuidado') return datos.map(normalizarRegistroCuidado);
+  return datos;
+}
+
+function normalizarOperacionOffline(operacion) {
+  if (operacion.accion !== 'upsert' || !operacion.payload) return operacion;
+  if (operacion.tabla === 'plantas') {
+    return { ...operacion, payload: normalizarPlanta(operacion.payload) };
+  }
+  if (operacion.tabla === 'registros_cuidado') {
+    return { ...operacion, payload: normalizarRegistroCuidado(operacion.payload) };
+  }
+  return operacion;
+}
+
+function migrarRegistrosOffline(transaction) {
+  const cacheCursor = transaction.objectStore('cache').openCursor();
+  cacheCursor.onsuccess = () => {
+    const cursor = cacheCursor.result;
+    if (!cursor) return;
+    const entrada = cursor.value;
+    if (['plantas', 'registros_cuidado'].includes(entrada.coleccion)) {
+      cursor.update({
+        ...entrada,
+        datos: normalizarDatosOffline(entrada.coleccion, entrada.datos),
+      });
+    }
+    cursor.continue();
+  };
+
+  const colaCursor = transaction.objectStore('cola_sync').openCursor();
+  colaCursor.onsuccess = () => {
+    const cursor = colaCursor.result;
+    if (!cursor) return;
+    cursor.update(normalizarOperacionOffline(cursor.value));
+    cursor.continue();
+  };
+}
 
 function abrirDB() {
   if (!globalThis.indexedDB) {
@@ -12,13 +72,17 @@ function abrirDB() {
     databasePromise = new Promise((resolve, reject) => {
       const request = indexedDB.open(DB_NAME, DB_VERSION);
 
-      request.onupgradeneeded = () => {
+      request.onupgradeneeded = (event) => {
         const db = request.result;
         if (!db.objectStoreNames.contains('cache')) {
           db.createObjectStore('cache', { keyPath: 'clave' });
         }
         if (!db.objectStoreNames.contains('cola_sync')) {
           db.createObjectStore('cola_sync', { keyPath: 'id', autoIncrement: true });
+        }
+        if (event.oldVersion < 2) {
+          if (!request.transaction) throw new Error('No se pudo iniciar la migración de la base offline.');
+          migrarRegistrosOffline(request.transaction);
         }
       };
 
@@ -55,7 +119,7 @@ export async function guardarCacheLocal(usuarioId, coleccion, datos) {
       clave: claveCache(usuarioId, coleccion),
       usuarioId,
       coleccion,
-      datos,
+      datos: normalizarDatosOffline(coleccion, datos),
       actualizado: Date.now(),
     });
     tx.oncomplete = () => resolve();
@@ -71,7 +135,7 @@ export async function leerCacheLocal(usuarioId, coleccion) {
   return new Promise((resolve, reject) => {
     const tx = db.transaction('cache', 'readonly');
     const request = tx.objectStore('cache').get(claveCache(usuarioId, coleccion));
-    request.onsuccess = () => resolve(request.result?.datos ?? []);
+    request.onsuccess = () => resolve(normalizarDatosOffline(coleccion, request.result?.datos ?? []));
     request.onerror = () => reject(request.error || new Error('No se pudo leer la caché offline.'));
   });
 }
@@ -84,7 +148,7 @@ export async function encolarOperacion(usuarioId, operacion) {
     const tx = db.transaction('cola_sync', 'readwrite');
     const request = tx.objectStore('cola_sync').add({
       usuarioId,
-      ...operacion,
+      ...normalizarOperacionOffline(operacion),
       creado: Date.now(),
     });
     let id;
