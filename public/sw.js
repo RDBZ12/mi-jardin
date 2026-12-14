@@ -84,3 +84,60 @@ self.addEventListener('fetch', (event) => {
     return response;
   })());
 });
+
+self.addEventListener('push', (event) => {
+  let payload = {};
+  let textoPlano = '';
+  if (event.data) {
+    const texto = event.data.text();
+    try {
+      const datos = JSON.parse(texto);
+      if (datos && typeof datos === 'object' && !Array.isArray(datos)) payload = datos;
+      else textoPlano = texto;
+    } catch {
+      textoPlano = texto;
+    }
+  }
+
+  const title = typeof payload.title === 'string' && payload.title.trim()
+    ? payload.title
+    : 'Mi Jardín';
+  const body = typeof payload.body === 'string' && payload.body.trim()
+    ? payload.body
+    : textoPlano;
+  const url = typeof payload.url === 'string' ? payload.url : '';
+  const destino = (() => {
+    try {
+      const candidato = new URL(url || APP_ROOT.href, APP_ROOT);
+      return candidato.origin === self.location.origin
+        && candidato.pathname.startsWith(APP_ROOT.pathname)
+        ? candidato.href
+        : APP_ROOT.href;
+    } catch {
+      return APP_ROOT.href;
+    }
+  })();
+
+  event.waitUntil(self.registration.showNotification(title, {
+    body,
+    icon: './icons/icon-192.png',
+    badge: './icons/icon-192.png',
+    data: { url: destino },
+  }));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const destino = event.notification.data?.url || APP_ROOT.href;
+  event.waitUntil((async () => {
+    const ventanas = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const ventana of ventanas) {
+      if (ventana.url.startsWith(APP_ROOT.href) && 'focus' in ventana) {
+        if (ventana.url !== destino && 'navigate' in ventana) await ventana.navigate(destino);
+        await ventana.focus();
+        return;
+      }
+    }
+    await self.clients.openWindow(destino);
+  })());
+});

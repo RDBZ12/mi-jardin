@@ -2,6 +2,11 @@ export const vistaMenu = "<section class=\"app-page oculto\" id=\"pagina-perfil\
 import { inicializarMenuYPreferencias } from '../servicios/preferencias.js';
 import { crearTarjetaAccesibilidad } from '../utils/accesibilidad.js';
 import { aplicarTema } from '../utils/tema.js';
+import {
+  activarNotificacionesPush,
+  desactivarNotificacionesPush,
+  diagnosticarSoportePush,
+} from '../servicios/notificacionesPush.js';
 
 export function renderizarMenu(contexto) {
   return contexto.cargarPerfil();
@@ -9,6 +14,83 @@ export function renderizarMenu(contexto) {
 
 export function inicializarMenu(contexto) {
   crearTarjetaAccesibilidad();
+  const estadoSonido = document.querySelector('#estado-sonido');
+  if (estadoSonido && !document.querySelector('#btn-push-toggle')) {
+    const grupoPush = document.createElement('div');
+    grupoPush.className = 'profile-fields';
+    const tituloPush = document.createElement('h3');
+    tituloPush.id = 'perfil-push-titulo';
+    const descripcionPush = document.createElement('p');
+    descripcionPush.className = 'page-intro';
+    descripcionPush.id = 'perfil-push-descripcion';
+    const boton = document.createElement('button');
+    boton.className = 'button-secondary profile-action';
+    boton.id = 'btn-push-toggle';
+    boton.type = 'button';
+    boton.setAttribute('aria-pressed', 'false');
+    boton.disabled = true;
+    const estado = document.createElement('p');
+    estado.className = 'profile-hint';
+    estado.id = 'estado-push';
+    estado.setAttribute('role', 'status');
+    estado.setAttribute('aria-live', 'polite');
+    grupoPush.append(tituloPush, descripcionPush, boton, estado);
+    estadoSonido.insertAdjacentElement('afterend', grupoPush);
+  }
+  const botonPush = document.querySelector('#btn-push-toggle');
+  const estadoPush = document.querySelector('#estado-push');
+  const tituloPush = document.querySelector('#perfil-push-titulo');
+  const descripcionPush = document.querySelector('#perfil-push-descripcion');
+  let diagnosticoPush = null;
+
+  function actualizarInterfazPush(mensaje) {
+    if (tituloPush) tituloPush.textContent = contexto.tApp('pushDeviceLabel');
+    if (descripcionPush) descripcionPush.textContent = contexto.tApp('pushDescription');
+    if (!botonPush || !estadoPush || !diagnosticoPush) return;
+    const requiereInstalacion = diagnosticoPush.ios && !diagnosticoPush.standalone;
+    const noSoportado = !diagnosticoPush.soportaNotification || !diagnosticoPush.soportaPushManager;
+    botonPush.disabled = requiereInstalacion || noSoportado;
+    botonPush.setAttribute('aria-pressed', String(diagnosticoPush.suscrita));
+    botonPush.textContent = contexto.tApp(diagnosticoPush.suscrita ? 'pushDisable' : 'pushEnable');
+    estadoPush.textContent = mensaje || (requiereInstalacion
+      ? contexto.tApp('pushInstallRequiredStatus')
+      : noSoportado
+        ? contexto.tApp('pushUnsupportedStatus')
+        : diagnosticoPush.permiso === 'denied'
+          ? contexto.tApp('pushPermissionDeniedStatus')
+          : contexto.tApp(diagnosticoPush.suscrita ? 'pushEnabledStatus' : 'pushDisabledStatus'));
+  }
+
+  async function refrescarDiagnosticoPush() {
+    diagnosticoPush = await diagnosticarSoportePush();
+    actualizarInterfazPush();
+  }
+
+  void refrescarDiagnosticoPush().catch((error) => {
+    if (estadoPush) estadoPush.textContent = contexto.tApp('pushError', { error: error.message });
+  });
+  botonPush?.addEventListener('click', async () => {
+    botonPush.disabled = true;
+    try {
+      const resultado = diagnosticoPush?.suscrita
+        ? await desactivarNotificacionesPush()
+        : await activarNotificacionesPush();
+      if (!resultado.ok) {
+        actualizarInterfazPush(resultado.message);
+        return;
+      }
+      diagnosticoPush = await diagnosticarSoportePush();
+      actualizarInterfazPush(resultado.message);
+    } catch (error) {
+      actualizarInterfazPush(contexto.tApp('pushError', { error: error.message }));
+    } finally {
+      if (diagnosticoPush) actualizarInterfazPush(estadoPush?.textContent);
+    }
+  });
+  document.addEventListener('mi-jardin-language-change', () => {
+    actualizarInterfazPush();
+  });
+
   const listaPerfil = document.querySelector('.menu-lista-perfil');
   const filaCuenta = listaPerfil?.querySelector('[data-subvista="sub-perfil-cuenta"]');
   if (listaPerfil && filaCuenta && !listaPerfil.querySelector('[data-subvista="sub-idioma"]')) {

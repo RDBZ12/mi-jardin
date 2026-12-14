@@ -33,7 +33,9 @@ jobs:
       - name: Compilar aplicación Vite
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          # Keep the variable expected by supabase.js; its value can be the existing anon key.
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_VAPID_PUBLIC_KEY: ${{ secrets.VITE_VAPID_PUBLIC_KEY }}
           VITE_API_PLANTAS_URL: https://mi-jardin-api-production.up.railway.app
         run: npm run build
 
