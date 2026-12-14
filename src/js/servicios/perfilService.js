@@ -3,7 +3,7 @@ import { guardarSesionOffline } from "./sincronizador.js";
 export async function obtenerPerfil(cliente) {
   const { data: sessionData, error: sessionError } = await cliente.auth.getUser();
   if (sessionError) throw sessionError;
-  if (!sessionData.user) throw new Error("No hay una sesión activa.");
+  if (!sessionData.user) throw new Error("No hay una sesion activa.");
   const { data, error } = await cliente
     .from("perfiles")
     .select("nombre_completo, correo")
@@ -16,7 +16,7 @@ export async function obtenerPerfil(cliente) {
 export async function guardarNombrePerfil(cliente, nombre) {
   const { data: sessionData, error: sessionError } = await cliente.auth.getUser();
   if (sessionError) throw sessionError;
-  if (!sessionData.user) throw new Error("No hay una sesión activa.");
+  if (!sessionData.user) throw new Error("No hay una sesion activa.");
   const { error } = await cliente
     .from("perfiles")
     .update({ nombre_completo: nombre })

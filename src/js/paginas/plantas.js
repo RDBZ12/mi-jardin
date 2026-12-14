@@ -74,14 +74,16 @@ async function abrirDetalle(contexto, plantaId, plantaActualizada = null) {
   hero.append(copy);
 
   const facts = crearElemento('div', 'detail-grid');
+  const temperatura = planta.temperatura
+    || (planta.temperatura_min_c != null || planta.temperatura_max_c != null
+      ? `${planta.temperatura_min_c ?? '—'} - ${planta.temperatura_max_c ?? '—'} °C`
+      : tApp('noData'));
   const datos = [
     [tApp('categoryLabel'), contexto.traduccionCategoria(planta.categoria)],
     [tApp('waterFrequency'), planta.frecuencia_riego_dias ? tApp('wateringIn', { days: planta.frecuencia_riego_dias }) : tApp('noData')],
-    [tApp('lightLabel'), contexto.traduccionLuz(planta.necesidad_luz)],
-    ['Temperatura', planta.temperatura_min_c != null || planta.temperatura_max_c != null
-      ? `${planta.temperatura_min_c ?? '—'} a ${planta.temperatura_max_c ?? '—'} °C`
-      : tApp('noData')],
-    [tApp('soilLabel'), planta.tipo_suelo],
+    [tApp('lightLabel'), contexto.traduccionLuz(planta.necesidad_luz || planta.luz)],
+    [tApp('temperatureLabel'), temperatura],
+    [tApp('soilLabel'), planta.tipo_suelo || planta.suelo],
     [tApp('locationLabel'), planta.ubicacion],
   ];
   for (const [titulo, valor] of datos) {

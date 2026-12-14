@@ -74,7 +74,88 @@ export const plantsCatalogSeed = [
   { name: 'Haworthia', aliases: 'planta cebra suculenta cebra', scientificName: 'Haworthia fasciata', wateringDays: 14 },
   { name: 'Limoncillo', aliases: 'malojillo hierba limon lemongrass', scientificName: 'Cymbopogon citratus', wateringDays: 3 },
   { name: 'Bambú de la Suerte', aliases: 'bambu lucky bamboo', scientificName: 'Dracaena sanderiana', wateringDays: 7 },
-].map((especie) => ({ ...especie, nombre: especie.name, cientifico: especie.scientificName, riego: especie.wateringDays, categoria: 'otras' }));
+];
+
+const categorias = {
+  interior: new Set(['Costilla de Adán', 'Potos', 'Palma Areca', 'Anturio Rojo', 'Orquídea Mariposa', 'Helecho de Boston', 'Planta ZZ', 'Cuna de Moisés', 'Cinta', 'Ficus Lira', 'Árbol de Caucho', 'Calatea', 'Drácena', 'Tronco de Brasil', 'Maranta', 'Peperomia', 'Singonio', 'Diefembaquia', 'Planta China del Dinero', 'Aglaonema', 'Cheflera', 'Palma Chamaedorea', 'Yuca de Interior', 'Hiedra Inglesa', 'Bambú de la Suerte', 'Filodendro Corazón', 'Alocasia Amazónica', 'Oreja de Elefante']),
+  suculentas: new Set(['Sábila', 'Árbol de Jade', 'Echeveria', 'Calanchoe', 'Palma Cola de Caballo', 'Cadena de Corazones', 'Planta Rosario', 'Haworthia']),
+  cactus: new Set(['Cactus Orejas de Conejo', 'Cactus San Pedro', 'Cactus de Navidad']),
+  aromaticas: new Set(['Albahaca', 'Hierbabuena', 'Menta', 'Romero', 'Lavanda', 'Perejil', 'Cilantro', 'Orégano', 'Orégano Poleo', 'Tomillo', 'Salvia', 'Limoncillo']),
+  ornamentales: new Set(['Rosal', 'Trinitaria', 'Cayena', 'Jazmín', 'Geranio', 'Petunia', 'Hortensia', 'Gardenia', 'Azalea', 'Clavel', 'Margarita', 'Crisantemo', 'Tulipán', 'Lirio', 'Ave del Paraíso']),
+  exterior: new Set(['Árbol del Dinero', 'Tomate Cherry', 'Ají Morrón', 'Fresa', 'Girasol']),
+};
+
+const configuracionPorCategoria = {
+  interior: {
+    luz: 'media', solGuia: 'Luz indirecta brillante; evita el sol directo de mediodía.',
+    suelo: { es: 'Sustrato aireado, rico en materia orgánica y con buen drenaje.', en: 'Aerated, organic-rich potting mix with good drainage.' },
+    ubicacion: { es: 'Interior luminoso, con luz indirecta.', en: 'Bright indoor spot with indirect light.' },
+    aguaBaseMl: 220, temperatura: '20 - 32 °C', humedad: 'Media - alta',
+  },
+  exterior: {
+    luz: 'alta', solGuia: 'Exterior luminoso; admite sol directo de mañana y buena ventilación.',
+    suelo: { es: 'Sustrato fértil, suelto y con buen drenaje.', en: 'Fertile, loose soil with good drainage.' },
+    ubicacion: { es: 'Exterior protegido del viento fuerte.', en: 'Outdoor spot sheltered from strong winds.' },
+    aguaBaseMl: 320, temperatura: '22 - 34 °C', humedad: 'Media',
+  },
+  suculentas: {
+    luz: 'alta', solGuia: 'Mucha luz y algunas horas de sol suave; protege del sol intenso de la tarde.',
+    suelo: { es: 'Mezcla arenosa para suculentas, muy porosa y drenante.', en: 'Porous, fast-draining sandy mix for succulents.' },
+    ubicacion: { es: 'Lugar muy luminoso con algo de sol suave.', en: 'Very bright spot with some gentle sunlight.' },
+    aguaBaseMl: 160, temperatura: '18 - 32 °C', humedad: 'Baja - media',
+  },
+  cactus: {
+    luz: 'luz_directa', solGuia: 'Sol directo gradual y sustrato con drenaje excelente.',
+    suelo: { es: 'Sustrato mineral y granuloso de drenaje rápido.', en: 'Gritty, mineral mix with very fast drainage.' },
+    ubicacion: { es: 'Lugar soleado y ventilado, protegido de lluvia excesiva.', en: 'Sunny, well-ventilated spot protected from heavy rain.' },
+    aguaBaseMl: 140, temperatura: '20 - 34 °C', humedad: 'Baja',
+  },
+  aromaticas: {
+    luz: 'alta', solGuia: 'Sol directo de mañana o mínimo 4 horas de luz; semisombra en calor extremo.',
+    suelo: { es: 'Sustrato suelto, fértil y bien drenado.', en: 'Loose, fertile, well-draining soil.' },
+    ubicacion: { es: 'Exterior soleado o ventana con varias horas de sol.', en: 'Sunny outdoor spot or a window with several hours of sun.' },
+    aguaBaseMl: 260, temperatura: '20 - 34 °C', humedad: 'Media',
+  },
+  ornamentales: {
+    luz: 'alta', solGuia: 'Luz alta; prefiere sol directo suave o semisombra según el calor.',
+    suelo: { es: 'Sustrato rico, suelto y con buen drenaje.', en: 'Rich, loose soil with good drainage.' },
+    ubicacion: { es: 'Exterior luminoso o semisombra según el calor.', en: 'Bright outdoor spot or partial shade in hot weather.' },
+    aguaBaseMl: 300, temperatura: '20 - 34 °C', humedad: 'Media - alta',
+  },
+};
+
+const recuperacionBase = {
+  sin_sintoma: 'Mantén el cuidado habitual y revisa la humedad del sustrato antes de regar.',
+  hojas_blandas: 'Suspende el riego hasta que se seque la capa superior, mejora el drenaje y retira hojas podridas.',
+  hojas_arrugadas: 'Riega lentamente cuando el sustrato esté seco, colócala lejos del calor intenso y observa durante 48 horas.',
+  puntas_quemadas: 'Muévela a luz indirecta o sol de mañana, aumenta ligeramente la humedad y recorta solo las puntas secas.',
+  hojas_amarillas: 'Comprueba el drenaje y las raíces; reduce el riego si el sustrato sigue húmedo y retira hojas muy dañadas.',
+};
+
+function categoriaDe(especie) {
+  return Object.entries(categorias).find(([, nombres]) => nombres.has(especie.name))?.[0] || 'ornamentales';
+}
+
+function enriquecerEspecie(especie) {
+  const categoria = categoriaDe(especie);
+  const config = configuracionPorCategoria[categoria];
+  const recuperacion = Object.fromEntries(Object.entries(recuperacionBase).map(([estado, consejo]) => [estado, consejo]));
+  return {
+    ...especie,
+    nombre: especie.name,
+    cientifico: especie.scientificName,
+    riego: especie.wateringDays,
+    categoria,
+    descripcion: `Especie ${categoria} de cuidado guiado para hogares, patios y jardines cálidos.`,
+    ...config,
+    cuidados: `Riega cada ${especie.wateringDays} días solo cuando la capa superior del sustrato esté seca y usa una maceta con drenaje.`,
+    recuperacion,
+  };
+}
+
+plantsCatalogSeed.forEach((especie, indice) => {
+  plantsCatalogSeed[indice] = enriquecerEspecie(especie);
+});
 
 export const catalogoEspecies = plantsCatalogSeed;
 
